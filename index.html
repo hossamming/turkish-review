@@ -237,7 +237,7 @@ const DAY=864e5, BOXES=[0,1,3,7,16,35];
 const SPK='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 
-let D, S, tab='path', dictMode='w', dictL=0, dictQ='';
+let D, S, tab='path', dictMode='w', dictL=0, dictQ='', verbL=0;
 const byKey={};
 
 /* ---------- storage ---------- */
@@ -584,9 +584,10 @@ function vDict(){const nw=D.words.filter(x=>!dictL||x.l===dictL).length,ns=D.sen
 function dictRows(){const src=dictMode==='w'?D.words:D.sentences;const q=dictQ.trim().toLocaleLowerCase('tr');
  const r=src.filter(x=>(!dictL||x.l===dictL)&&(!q||x.tr.toLocaleLowerCase('tr').includes(q)||x.ar.includes(q)||x.pr.includes(q)));
  return r.length?r.slice(0,250).map(x=>`<div class="item"><div><div class="tr">${tw(x.tr)}</div><div class="pr">${esc(x.pr)}</div><div class="ar">${esc(x.ar)} <small class="pr">· درس ${x.l}</small></div></div><button class="spk" data-say="${esc(x.tr)}" aria-label="استمع">${SPK}</button></div>`).join('')+(r.length>250?`<div class="empty">وفيه ${r.length-250} كمان، ضيّق البحث</div>`:''):'<div class="empty">مفيش نتايج</div>'}
-function vVerbs(){const V=D.verbs.filter(v=>!dictL||v.l===dictL);
- return `<h2 class="sec">الأفعال (${V.length})</h2><p class="pr" style="margin:0">دوس على الفعل عشان تشوف تصريفه مع كل الضماير، ودوس السماعة تسمعه.</p>${lchips()}
- <button class="big" id="goConj" style="width:100%;margin:6px 0 10px">تمرين تصريف ${dictL?'أفعال الدرس '+dictL:'كل الأفعال'}</button>
+function vchips(){const ls=[...new Set(D.verbs.map(v=>v.l))].sort((a,b)=>a-b);return `<div class="chips">${[0,...ls].map(n=>`<button data-vl="${n}" class="${verbL===n?'on':''}">${n?'درس '+n:'الكل'} (${D.verbs.filter(v=>!n||v.l===n).length})</button>`).join('')}</div>`}
+function vVerbs(){const V=D.verbs.filter(v=>!verbL||v.l===verbL);
+ return `<h2 class="sec">الأفعال (${V.length})</h2><p class="pr" style="margin:0">دوس على الفعل عشان تشوف تصريفه مع كل الضماير، ودوس السماعة تسمعه. الأفعال بتبدأ من الدرس 5 (الدروس 1 لـ 4 مفيهاش تصريف).</p>${vchips()}
+ <button class="big" id="goConj" style="width:100%;margin:6px 0 10px">تمرين تصريف ${verbL?'أفعال الدرس '+verbL:'كل الأفعال'}</button>
  <div class="list">${V.length?V.map(v=>`<details class="verb"><summary><button class="spk" data-say="${esc(v.inf)}">${SPK}</button><div style="flex:1"><div><span class="tr" style="font-size:19px">${esc(v.inf)}</span> <span class="pr">← ${esc(v.imp)}</span></div><div class="pr">${esc(v.ipr)}</div><div style="font-weight:700">${esc(v.ar)} <small class="pr">· درس ${v.l}</small></div></div></summary>
  <table class="cj">${PRON.map(p=>`<tr><td>${PCAP(p)}</td><td><div class="tr">${tw(v.c[p][0])}</div><div class="pr">${esc(v.c[p][1])}</div><div>${esc(v.c[p][2])}</div></td><td><button class="spk" data-say="${esc(PCAP(p)+' '+v.c[p][0])}">${SPK}</button></td></tr>`).join('')}</table></details>`).join(''):'<div class="empty">الدرس ده مفيهوش أفعال جديدة (الأفعال بتبدأ من الدرس 5)</div>'}</div>`}
 function render(){const a=$('#app');const keep=[...document.querySelectorAll('#app .chips')].map(c=>c.scrollLeft);const y=scrollY;const same=render.last===tab;render.last=tab;
@@ -612,16 +613,17 @@ function onMain(e){const t=e.target;
  const tlb=t.closest('[data-tl]');if(tlb){const n=+tlb.dataset.tl;S.tl=S.tl||[1,2,3];S.tl=S.tl.includes(n)?S.tl.filter(x=>x!==n):[...S.tl,n].sort((a,b)=>a-b);save();render();return}
  if(t.closest('#genTalk')){genTalk(t.closest('#genTalk'));return}
  const b=t.closest('[data-start],[data-words],[data-verbs]');
- if(b){sh?.remove();if(b.dataset.start){start(lessonQs(+b.dataset.start),'lesson',+b.dataset.start)}else{dictL=+(b.dataset.words||b.dataset.verbs);tab=b.dataset.words?'dict':'verbs';dictMode='w';render();scrollTo(0,0)}return}
+ if(b){sh?.remove();if(b.dataset.start){start(lessonQs(+b.dataset.start),'lesson',+b.dataset.start)}else{if(b.dataset.words)dictL=+b.dataset.words;else verbL=+b.dataset.verbs;tab=b.dataset.words?'dict':'verbs';dictMode='w';render();scrollTo(0,0)}return}
  const tb=t.closest('#tabs button');if(tb){tab=tb.dataset.t;render();scrollTo(0,0);return}
  const nd=t.closest('[data-l]');if(nd){lessonSheet(+nd.dataset.l);return}
  if(t.closest('#pwainst')){instEv.prompt();instEv.userChoice.finally(()=>{instEv=null;render()});return}
  if(t.closest('#inst')){desk.install.request().then(()=>desk.install.state()).then(st=>{deskState=st;render()}).catch(()=>toast('التثبيت ما اشتغلش'));return}
  if(t.closest('#goRev')){start(reviewQs(),'review');return}
  if(t.closest('#goMix')){start(mixedQs(),'mixed');return}
- if(t.closest('#goConj')){const C=D.conj.filter(c=>!dictL||c.l===dictL);start(pick(C,10).map(qConj),'mixed');return}
+ if(t.closest('#goConj')){const C=D.conj.filter(c=>!verbL||c.l===verbL);start(pick(C,10).map(qConj),'mixed');return}
  const dm=t.closest('[data-dm]');if(dm){dictMode=dm.dataset.dm;render();return}
- const dl=t.closest('[data-dl]');if(dl){dictL=+dl.dataset.dl;render();return}}
+ const dl=t.closest('[data-dl]');if(dl){dictL=+dl.dataset.dl;render();return}
+ const vl=t.closest('[data-vl]');if(vl){verbL=+vl.dataset.vl;render();return}}
 document.addEventListener('input',e=>{if(e.target.id==='q'){dictQ=e.target.value;$('#dl').innerHTML=dictRows()}});
 
 /* ---------- pwa ---------- */
