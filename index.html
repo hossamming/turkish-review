@@ -319,18 +319,36 @@ const score=it=>{const r=S.srs[it.k];return r?r[0]*2-r[2]+Math.random()*2:-3+Mat
 function lessonQs(l){
  const W=D.words.filter(w=>w.l===l), Sn=D.sentences.filter(s=>s.l===l), G=D.gram.filter(g=>g.l===l), V=D.conj.filter(c=>c.l===l);
  const low=a=>a.slice().sort((x,y)=>score(x)-score(y));
- const take=(a,n)=>{const un=a.filter(x=>!S.srs[x.k]);const r=un.slice(0,n);return r.concat(low(a.filter(x=>!r.includes(x))).slice(0,n-r.length))};
+ const vs=[...new Set(V.map(c=>c.v))];
+ const uW=W.filter(x=>!S.srs[x.k]),uS=Sn.filter(x=>!S.srs[x.k]),uG=G.filter(x=>!S.srs[x.k]);
+ const uV=vs.filter(v=>!PRON.some(p=>S.srs['v:'+v.inf+':'+p]));
+ const U=uW.length+uS.length+uG.length+uV.length;
  let qs=[];
- const w=take(W,4);qs.push(...w.map(qFor));
- if(W.length>=5){const un=W.filter(x=>!S.srs[x.k]&&!w.includes(x));qs.push(qMatch(un.length>=5?un.slice(0,5):pick(W,5)))}
- qs.push(...take(Sn,V.length?3:4).map(qFor));
- if(V.length){const vs=[...new Set(V.map(c=>c.v))];const nv=vs.find(v=>PRON.some(p=>!S.srs['v:'+v.inf+':'+p]));
-  const C=nv?V.filter(c=>c.v===nv&&!S.srs[c.k]).slice(0,2):[];qs.push(...C.concat(low(V.filter(c=>!C.includes(c))).slice(0,2-C.length)).map(qConj))}
- qs.push(...take(G,V.length?3:4).map(qGram));
+ if(U){ /* new material first, spread so all types finish together */
+  const N=ROUND, cnt={w:uW.length,s:uS.length,g:uG.length,v:uV.length},n={};
+  for(const k in cnt)n[k]=cnt[k]?Math.min(cnt[k],Math.max(1,Math.round(N*cnt[k]/U))):0;
+  let tot=()=>n.w+n.s+n.g+n.v;
+  while(tot()>N){const k=Object.keys(n).sort((a,b)=>n[b]-n[a])[0];n[k]--}
+  while(tot()<N&&Object.keys(n).some(k=>n[k]<cnt[k])){const k=Object.keys(n).filter(k=>n[k]<cnt[k]).sort((a,b)=>(cnt[b]-n[b])-(cnt[a]-n[a]))[0];n[k]++}
+  const w=uW.slice(0,n.w);
+  if(w.length>=6){qs.push(qMatch(w.slice(0,5)));qs.push(...w.slice(5).map(qFor))}else qs.push(...w.map(qFor));
+  qs.push(...uS.slice(0,n.s).map(qFor));
+  qs.push(...uV.slice(0,n.v).map(v=>qConj(pick(V.filter(c=>c.v===v),1)[0])));
+  qs.push(...uG.slice(0,n.g).map(qGram));
+  const fill=low([...W,...Sn,...G].filter(x=>S.srs[x.k]));
+  while(qs.length<10&&fill.length)qs.push(qFor(fill.shift()));
+ }else{
+  qs.push(...low(W).slice(0,4).map(qFor));
+  if(W.length>=5)qs.push(qMatch(pick(W,5)));
+  qs.push(...low(Sn).slice(0,V.length?3:4).map(qFor));
+  if(V.length)qs.push(...low(V).slice(0,2).map(qConj));
+  qs.push(...low(G).slice(0,V.length?3:4).map(qGram));
+ }
  return shuf(qs).slice(0,13)}
+const ROUND=12;
 function lprog(l){const W=D.words.filter(x=>x.l===l),Sn=D.sentences.filter(x=>x.l===l),G=D.gram.filter(x=>x.l===l),V=D.verbs.filter(x=>x.l===l);
  const sw=W.filter(x=>S.srs[x.k]).length,ss=Sn.filter(x=>S.srs[x.k]).length,sg=G.filter(x=>S.srs[x.k]).length,sv=V.filter(v=>PRON.some(p=>S.srs['v:'+v.inf+':'+p])).length;
- return {w:[sw,W.length],s:[ss,Sn.length],g:[sg,G.length],v:[sv,V.length],seen:sw+ss+sg+sv,tot:W.length+Sn.length+G.length+V.length}}
+ const tot=W.length+Sn.length+G.length+V.length,seen=sw+ss+sg+sv;return {w:[sw,W.length],s:[ss,Sn.length],g:[sg,G.length],v:[sv,V.length],seen,tot,R:Math.ceil(tot/ROUND),r:Math.min(Math.ceil(tot/ROUND),Math.floor(seen/ROUND+1e-9)+(seen>=tot?1:0))}}
 function mixedQs(){const all=[...D.words,...D.sentences,...D.conj,...D.gram];return pick(all,12).map(qFor)}
 function reviewQs(){const k=due().slice(0,14);return k.map(x=>qFor(byKey[x]))}
 
@@ -571,11 +589,13 @@ Return JSON only:
  render()}
 
 /* ---------- main views ---------- */
-function ring(lv){const c=2*Math.PI*42;return `<svg class="ring" viewBox="0 0 92 92"><circle cx="46" cy="46" r="42" fill="none" stroke="var(--line)" stroke-width="5"/>${lv?`<circle cx="46" cy="46" r="42" fill="none" stroke="var(--gold)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c*lv/3} ${c}" transform="rotate(-90 46 46)"/>`:''}</svg>`}
+function ring(P){const R=P.R,c=2*Math.PI*42,g=R>24?1.2:2.4,seg=c/R-g,done=Math.min(R,Math.floor(P.seen/P.tot*R+1e-9));let o='';
+ for(let i=0;i<R;i++)o+=`<circle cx="46" cy="46" r="42" fill="none" stroke="${i<done?'var(--gold)':'var(--line)'}" stroke-width="6" stroke-dasharray="${Math.max(seg,.8)} ${c}" stroke-dashoffset="${-i*c/R}" transform="rotate(-90 46 46)"/>`;
+ return `<svg class="ring" viewBox="0 0 92 92">${o}</svg>`}
 function vPath(){const d=due().length, goal=Math.min(100,(S.day===today()?S.dxp:0)/50*100);
  return `<div class="hero"><div><h2>${d?`عندك ${d} حاجة للمراجعة`:'يلا نراجع التركي'}</h2><p>${S.day===today()?S.dxp:0} من 50 نقطة هدف النهارده</p><div class="goal"><i style="width:${goal}%"></i></div></div>
  <button class="big" id="${d?'goRev':'goMix'}">${d?'راجع':'تمرين سريع'}</button></div>${instEv?'<button class="big alt" id="pwainst" style="width:100%;margin-bottom:8px">ثبّت التطبيق على جهازك</button>':isIOS&&!standaloneMode?'<div class="done-note" style="font-weight:600">علشان تثبته على الآيفون: دوس على زرار المشاركة في Safari، وبعدين "إضافة إلى الشاشة الرئيسية".</div>':''}
- <div class="path">${D.lessons.map(L=>{const lv=S.lv[L.n]||0;return `<div class="unit"><button class="node ${lv>=3?'done':''}" data-l="${L.n}" aria-label="الدرس ${L.n}">${ring(lv)}${L.n}</button><div class="lbl">${esc(L.t)}<small><span class="stars">${'★'.repeat(lv)}<b>${'★'.repeat(3-lv)}</b></span></small>${(()=>{const P=lprog(L.n);return `<div class="lp"><i style="width:${P.seen/P.tot*100}%"></i></div><small class="pr">شفت ${P.seen} من ${P.tot}</small>`})()}</div></div>`}).join('')}</div>`}
+ <div class="path">${D.lessons.map(L=>{const lv=S.lv[L.n]||0;return `<div class="unit"><button class="node ${lprog(L.n).seen>=lprog(L.n).tot?'done':''}" data-l="${L.n}" aria-label="الدرس ${L.n}">${ring(lprog(L.n))}${L.n}</button><div class="lbl">${esc(L.t)}<small><span class="stars">${'★'.repeat(lv)}<b>${'★'.repeat(3-lv)}</b></span></small>${(()=>{const P=lprog(L.n);return `<div class="lp"><i style="width:${P.seen/P.tot*100}%"></i></div><small class="pr">جولة ${Math.min(P.R,Math.floor(P.seen/P.tot*P.R+1e-9))} من ${P.R}</small>`})()}</div></div>`}).join('')}</div>`}
 function vReview(){const d=due(), w=weak();
  const list=Object.entries(S.srs).filter(([k,r])=>byKey[k]&&r[2]>0).sort((a,b)=>b[1][2]-a[1][2]).slice(0,60);
  return `<h2 class="sec">مراجعة الأخطاء</h2><div class="card"><p style="margin:0 0 10px">كل كلمة أو جملة تغلط فيها بترجعلك بعد شوية، ولما تجاوبها صح بتبعد: بعد يوم، ٣ أيام، أسبوع، وهكذا.</p>
@@ -606,7 +626,7 @@ function lessonSheet(n){const L=D.lessons.find(x=>x.n===n);const c=[D.words,D.se
  const sh=document.createElement('div');sh.className='sheet';sh.innerHTML=`<div><h2>الدرس ${n}: ${esc(L.t)}</h2>
  ${(()=>{const P=lprog(n);const row=(t,[x,y])=>y?`<div class="pg"><span>${t}</span><div class="lp"><i style="width:${x/y*100}%"></i></div><b>${x}/${y}</b></div>`:'';return `<div class="prog"><div style="font-weight:800;margin-bottom:4px">${P.seen>=P.tot?'✓ شفت كل محتوى الدرس، الجولات الجاية هتركز على اللي بتغلط فيه':P.seen?`وصلت لحد هنا: شفت ${P.seen} من ${P.tot}، والجولة الجاية هتكمّل من اللي ماشفتوش`:`لسه ماشفتش حاجة من الدرس ده (${P.tot} حاجة)`}</div>${row('كلمات',P.w)}${row('جمل',P.s)}${row('أفعال',P.v)}${row('قواعد',P.g)}</div>`})()}
  <h3 style="font-size:19px;margin-top:10px">القواعد باختصار</h3><ul class="rules">${L.rules.map(r=>`<li>${mix(r)}</li>`).join('')}</ul>
- ${(S.lv[n]||0)>=1?`<div class="done-note">✓ انت خلصت الدرس ده (${S.lv[n]} من 3 نجوم). عايز تروح للدرس اللي بعده ولا تعيده من الأول؟</div>`:''}
+ ${(()=>{const P=lprog(n);return P.seen>=P.tot?`<div class="done-note">✓ خلصت كل جولات الدرس ده (${P.R} جولة). عايز تروح للدرس اللي بعده ولا تعمل جولة مراجعة؟</div>`:(S.lv[n]||0)>=1?`<div class="done-note">عديت ${Math.floor(P.seen/P.tot*P.R+1e-9)} من ${P.R} جولة. تقدر تكمّل الدرس أو تروح للي بعده وترجعله بعدين.</div>`:''})()}
  <div class="btns">${(S.lv[n]||0)>=1?(n<D.lessons.length?`<button class="big tq" data-next="${n+1}">روح للدرس ${n+1}: ${esc(D.lessons[n].t)}</button>`:`<button class="big tq" data-mix>تمرين من كل الدروس</button>`)+`<button class="big alt" data-start="${n}">${lprog(n).seen<lprog(n).tot?'كمّل الدرس '+n+' من حيث وقفت':'جولة مراجعة للدرس '+n}</button>`:`<button class="big" data-start="${n}">${lprog(n).seen?'كمّل من حيث وقفت':'ابدأ التمرين'}</button>`}<button class="big alt" data-words="${n}">كلمات وجمل الدرس</button>${c[2]?`<button class="big alt" data-verbs="${n}">أفعال الدرس وتصريفها</button>`:''}<button class="big alt" data-closesheet>اقفل</button></div></div>`;
  document.body.append(sh)}
 function onMain(e){const t=e.target;
