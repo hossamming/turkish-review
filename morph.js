@@ -37,6 +37,8 @@ function init(D){
   const pres=low(v.c.o[0].split(/\s+/).pop()).replace(/yor$/,'');
   const inf=low(v.inf.split(/\s+/).pop());
   if(!VERB[imp])VERB[imp]={v,imp,pres,inf,compound:toks.length>1?v.imp:''};}
+ if(VERB.et&&VERB.et.compound){const G=['أنا بعمل','أنت بتعمل','هو بيعمل','إحنا بنعمل','أنتم بتعملوا','هم بيعملوا'];const c={};PKEY.forEach((k,i)=>c[k]=['','',G[i]+' (مع الكلمة اللي قبلها)']);
+  VERB.et={...VERB.et,compound:'',v:{...VERB.et.v,imp:'et',inf:'etmek',ar:'اعمل (بتيجي بعد اسم عربي أو إنجليزي: ziyaret et = زور)',c}}}
 }
 
 /* ---------- noun suffix slots ---------- */
@@ -49,7 +51,8 @@ function slot(i,s,st){ // returns options [{surf,tag,m,why}]
   o.push({surf:(v?'':h4(s))+'m',tag:'p1',m:'بتاعي',why:v?'الكلمة آخرها حرف متحرك فبنزود m بس':'الكلمة آخرها ساكن فبنحط '+h4(s)+' قبل m ('+W4(s)+')'});
   o.push({surf:(v?'':h4(s))+'n',tag:'p2',m:'بتاعك',why:v?'الكلمة آخرها حرف متحرك فبنزود n بس':'الكلمة آخرها ساكن فبنحط '+h4(s)+' قبل n ('+W4(s)+')'});
   o.push({surf:(v?'s':'')+h4(s),tag:P,m:'بتاعه / بتاعها',why:v?'الكلمة آخرها حرف متحرك فبنحط s قبل '+h4(s)+' ('+W4(s)+')':'الكلمة آخرها ساكن فبنحط '+h4(s)+' بس ('+W4(s)+')'});
-  o.push({surf:(v?'':h4(s))+'m'+h4(s)+'z',tag:'p4',m:'بتاعنا',why:'ımız / imiz / umuz / ümüz: '+W4(s)});}
+  o.push({surf:(v?'':h4(s))+'m'+h4(s)+'z',tag:'p4',m:'بتاعنا',why:(v?'الكلمة آخرها حرف متحرك فبنزود m'+h4(s)+'z على طول':'الكلمة آخرها ساكن فبنحط '+h4(s)+' قبل m'+h4(s)+'z')+' ('+W4(s)+')'});
+  o.push({surf:(v?'':h4(s))+'n'+h4(s)+'z',tag:'p5',m:'بتاعكم',why:(v?'الكلمة آخرها حرف متحرك فبنزود n'+h4(s)+'z على طول (من غير s)':'الكلمة آخرها ساكن فبنحط '+h4(s)+' قبل n'+h4(s)+'z')+' ('+W4(s)+')'});}
  if(i===3){const n=st.poss3?'n':'';const v=endsV(s),hd=endsH(s)&&!n;
   const loc=n+(hd?'t':'d')+h2(s);
   const why2=(n?'بعد لاحقة "بتاعه" بنحط n الأول. ':'')+(hd?'الكلمة آخرها '+s.slice(-1)+' (واحد من الحروف القاسية f و s و t و k و ç و ş و h و p) فالـ d بتبقى t. ':'')+W2(s);
@@ -68,7 +71,7 @@ function dfs(s,rest,i,st,parts,out){
  if(!rest){out.push(parts.slice());return}
  for(let k=i;k<5;k++){for(const op of slot(k,s,st)){if(op.surf&&rest.startsWith(op.surf)){
   if(st.mut&&!isV(op.surf[0]))continue;
-  const ns={poss3:op.tag===P,nocop:['abl','dat','acc','with','p1','p2','p4',P].includes(op.tag),mut:false};
+  const ns={poss3:op.tag===P,nocop:['abl','dat','acc','with','p1','p2','p4','p5',P].includes(op.tag),mut:false};
   parts.push(op);dfs(s+op.surf,rest.slice(op.surf.length),k+1,ns,parts,out);parts.pop()}}}}
 const MUT={p:'b',ç:'c',t:'d',k:'ğ'};
 function rootsFor(w){const r=[];
@@ -79,7 +82,7 @@ function rootsFor(w){const r=[];
  return r}
 function parseNoun(w,lexOverride){let best=null;
  for(const r of (lexOverride||rootsFor(w))){const out=[];dfs(r.stem,w.slice(r.stem.length),0,{mut:r.mut},[],out);
-  for(const p of out){const sc=r.stem.length*10-p.length+(p.length===1&&p[0].tag==='acc'?0.5:0)+(p.some(x=>x.tag==='p4')?-0.2:0);if(!best||sc>best.sc)best={sc,root:r,parts:p}}}
+  for(const p of out){const sc=r.stem.length*10-p.length+(p.length===1&&p[0].tag==='acc'?0.5:0)+(p.some(x=>(x.tag==='p4'||x.tag==='p5'))?-0.2:0)+(p.length&&['p1','p2','p4','p5',P].includes(p[0].tag)&&r.stem.length>2&&VOW.includes(r.stem.slice(-1))&&LEX[r.stem.slice(0,-1)]?-15:0);if(!best||sc>best.sc)best={sc,root:r,parts:p}}}
  return best}
 
 /* ---------- special forms ---------- */
@@ -118,7 +121,7 @@ function parseVerb(w){
   for(let i=0;i<6;i++){const p=PERS[i];
    if(w===V.pres+'yor'+p[0]){const link=V.pres.slice(V.imp.length);const parts=[];const why=[];
     if(V.pres.length>V.imp.length&&V.pres.startsWith(V.imp)){parts.push({surf:link,tag:'lnk',m:'حرف ربط'});why.push('الفعل آخره ساكن فبنزود '+link+' قبل yor ('+W4(V.imp)+')')}
-    else if(V.pres!==V.imp){if(k==='git')why.push('git: الـ t بتبقى d قبل حرف متحرك ← gidiyor');else if(k==='ye'||k==='de')why.push(k+' بتبقى '+V.pres+' قبل yor (شاذة)');else why.push('آخر الفعل ('+V.imp.slice(-1)+') بيقع ويبقى '+V.pres.slice(-1)+' قبل yor')}
+    else if(V.pres!==V.imp){if(k==='git'||k==='et')why.push(k+': الـ t بتبقى d قبل حرف متحرك ← '+V.pres+'iyor');else if(k==='ye'||k==='de')why.push(k+' بتبقى '+V.pres+' قبل yor (شاذة)');else why.push('آخر الفعل ('+V.imp.slice(-1)+') بيقع ويبقى '+V.pres.slice(-1)+' قبل yor')}
     parts.push({surf:'yor',tag:'yor',m:'بيعمل دلوقتي (المضارع)'});
     if(p[0]){parts.push({surf:p[0],tag:'pers',m:p[1]});why.push('بعد yor لاحقة الضمير دايمًا بالـ u ('+p[0]+') علشان آخر حركة o')}else why.push('من غير لاحقة يبقى هو / هي');
     return {verb:V,form:'pres',p:PKEY[i],root:{tr:V.imp,ar:V.v.ar},parts,why,mean:V.v.c[PKEY[i]][2]}}
@@ -130,7 +133,7 @@ function parseVerb(w){
 /* ---------- main ---------- */
 function meanNoun(root,parts){let b=first(root.ar);const tags=parts.map(p=>p.tag);
  if(tags.includes('pl'))b+=' (جمع)';
- const pos={p1:' بتاعي',p2:' بتاعك',[P]:' بتاعه',p4:' بتاعنا'};for(const t in pos)if(tags.includes(t))b+=pos[t];
+ const pos={p1:' بتاعي',p2:' بتاعك',[P]:' بتاعه',p4:' بتاعنا',p5:' بتاعكم'};for(const t in pos)if(tags.includes(t))b+=pos[t];
  if(tags.includes('li'))b='من '+b;
  if(tags.includes('loc'))b='في '+b;if(tags.includes('abl'))b='من '+b;if(tags.includes('dat'))b='إلى '+b;if(tags.includes('with'))b='مع '+b;if(tags.includes('acc'))b=b+' (المعرَّف)';
  const c={c1:'أنا ',c2:'أنت ',c4:'إحنا ',c5:'أنتم '};for(const t in c)if(tags.includes(t))b=c[t]+b;
