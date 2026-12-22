@@ -25,10 +25,10 @@ function translitWord(w){w=low(w).replace(/[^a-zçğıöşü0-9]/g,'').replace(/
 const translit=s=>s.split(/\s+/).map(translitWord).join(' ');
 
 /* ---------- lexicon ---------- */
-const LEX={}, VERB={}, NAMES=new Set('ahmet mustafa merve ali hamza nebil leyla murat mahmut nesrin faruk tarık nihat gülay selin emre zeynep hakan ayşe mehmet fatma kemal elif can deniz istanbul ankara paris mısır türkiye kahire izmir'.split(' '));
+const LEX={}, VERB={}, NAMES=new Set('ahmet mustafa merve ali hamza nebil leyla murat mahmut nesrin faruk tarık nihat gülay selin emre zeynep hakan ayşe mehmet fatma kemal elif can talha ebru betül burcu yusuf leyla istanbul ankara paris mısır türkiye kahire izmir'.split(' '));
 const first=a=>String(a).split(' / ')[0].replace(/\s*\(.*?\)\s*/g,' ').trim();
 function addLex(tr,ar,pr,l,note){const k=low(tr);if(!LEX[k])LEX[k]={tr,ar,pr,l,note}}
-const EXTRA=[['merhaba','أهلًا / مرحبًا'],['teşekkürler','شكرًا'],['teşekkür','شكر'],['ederim','أعمل (في: teşekkür ederim = شكرًا / rica ederim = العفو)'],['rica','رجاء'],['tamam','تمام / ماشي'],['lira','ليرة'],['iki','اتنين'],['üç','تلاتة'],['dört','أربعة'],['beş','خمسة'],['altı','ستة'],['yedi','سبعة'],['sekiz','تمانية'],['dokuz','تسعة'],['on','عشرة'],['yirmi','عشرين'],['otuz','تلاتين'],['kırk','أربعين'],['elli','خمسين'],['ad','اسم'],['kardeş','أخ / أخت'],['de','كمان / برضه (لما تيجي كلمة لوحدها)'],['da','كمان / برضه (لما تيجي كلمة لوحدها)'],['ile','مع'],['vakit','وقت'],['zaman','وقت'],['ve','و'],['kadar','لحد / قد'],['sohbet','دردشة'],['numara','رقم'],['kaçıncı','رقم كام (الترتيب)']];
+const EXTRA=[['merhaba','أهلًا / مرحبًا'],['teşekkürler','شكرًا'],['teşekkür','شكر'],['ederim','أعمل (في: teşekkür ederim = شكرًا / rica ederim = العفو)'],['rica','رجاء'],['tamam','تمام / ماشي'],['lira','ليرة'],['iki','اتنين'],['üç','تلاتة'],['dört','أربعة'],['beş','خمسة'],['altı','ستة'],['yedi','سبعة'],['sekiz','تمانية'],['dokuz','تسعة'],['on','عشرة'],['yirmi','عشرين'],['otuz','تلاتين'],['kırk','أربعين'],['elli','خمسين'],['ad','اسم'],['kardeş','أخ / أخت'],['de','كمان / برضه (لما تيجي كلمة لوحدها)'],['da','كمان / برضه (لما تيجي كلمة لوحدها)'],['ile','مع'],['vakit','وقت'],['zaman','وقت'],['ve','و'],['kadar','لحد / قد'],['sohbet','دردشة'],['numara','رقم'],['kaçıncı','رقم كام (الترتيب)'],['renk','لون']];
 function init(D){
  for(const w of D.words){const t=w.tr.trim();if(!/\s/.test(t))addLex(t,w.ar,w.pr,w.l);
   else{const parts=t.split(/\s+/);parts.forEach(p=>addLex(p.replace(/[.?!,]/g,''),w.ar,'',w.l,`جزء من «${t}» = ${w.ar}`))}}
@@ -60,6 +60,7 @@ function slot(i,s,st){ // returns options [{surf,tag,m,why}]
   o.push({surf:loc+'n',tag:'abl',m:'من',why:why2});
   o.push({surf:(n||(v?'y':''))+h2(s),tag:'dat',m:'إلى / لـ',why:(n?'بعد لاحقة "بتاعه" بنحط n. ':v?'الكلمة آخرها حرف متحرك فبنحط y بين الحرفين. ':'')+W2(s)});
   o.push({surf:(n||(v?'y':''))+h4(s),tag:'acc',m:'علامة المفعول به المعرَّف (الـ)',why:'الفعل اللي بعدها واقع على حاجة معروفة. '+(n?'بعد لاحقة "بتاعه" بنحط n. ':v?'الكلمة آخرها حرف متحرك فبنحط y. ':'')+W4(s)});
+  o.push({surf:(n||(v?'n':''))+h4(s)+'n',tag:'gen',m:'بتاع (المضاف إليه)',why:(n?'بعد لاحقة "بتاعه" بنحط n. ':v?'الكلمة آخرها حرف متحرك فبنحط n قبل '+h4(s)+'n. ':'الكلمة آخرها ساكن فبنحط '+h4(s)+'n بس. ')+'ın / in / un / ün: '+W4(s)});
   o.push({surf:(v?'y':'')+'l'+h2(s),tag:'with',m:'مع',why:(v?'الكلمة آخرها حرف متحرك فبنحط y قبل la/le. ':'')+W2(s)});}
  if(i===4&&!st.nocop){const v=endsV(s);
   o.push({surf:(v?'y':'')+h4(s)+'m',tag:'c1',m:'أنا',why:(v?'الكلمة آخرها حرف متحرك فبنحط y. ':'')+'ım / im / um / üm: '+W4(s)});
@@ -71,7 +72,7 @@ function dfs(s,rest,i,st,parts,out){
  if(!rest){out.push(parts.slice());return}
  for(let k=i;k<5;k++){for(const op of slot(k,s,st)){if(op.surf&&rest.startsWith(op.surf)){
   if(st.mut&&!isV(op.surf[0]))continue;
-  const ns={poss3:op.tag===P,nocop:['abl','dat','acc','with','p1','p2','p4','p5',P].includes(op.tag),mut:false};
+  const ns={poss3:op.tag===P,nocop:['abl','dat','acc','with','gen','p1','p2','p4','p5',P].includes(op.tag),mut:false};
   parts.push(op);dfs(s+op.surf,rest.slice(op.surf.length),k+1,ns,parts,out);parts.pop()}}}}
 const MUT={p:'b',ç:'c',t:'d',k:'ğ'};
 function rootsFor(w){const r=[];
@@ -82,7 +83,7 @@ function rootsFor(w){const r=[];
  return r}
 function parseNoun(w,lexOverride){let best=null;
  for(const r of (lexOverride||rootsFor(w))){const out=[];dfs(r.stem,w.slice(r.stem.length),0,{mut:r.mut},[],out);
-  for(const p of out){const sc=r.stem.length*10-p.length+(p.length===1&&p[0].tag==='acc'?0.5:0)+(p.some(x=>(x.tag==='p4'||x.tag==='p5'))?-0.2:0)+(p.length&&['p1','p2','p4','p5',P].includes(p[0].tag)&&r.stem.length>2&&VOW.includes(r.stem.slice(-1))&&LEX[r.stem.slice(0,-1)]?-15:0);if(!best||sc>best.sc)best={sc,root:r,parts:p}}}
+  for(const p of out){const sc=r.stem.length*10-p.length+(p.length===1&&p[0].tag==='acc'?0.5:0)+(p.some(x=>(x.tag==='p4'||x.tag==='p5'))?-0.2:0)+(p.length&&p[p.length-1].tag==='gen'&&LEX[w]&&/^بتاع/.test(LEX[w].ar)?0.6:0)+(p.length&&['p1','p2','p4','p5',P].includes(p[0].tag)&&r.stem.length>2&&VOW.includes(r.stem.slice(-1))&&LEX[r.stem.slice(0,-1)]?-15:0);if(!best||sc>best.sc)best={sc,root:r,parts:p}}}
  return best}
 
 /* ---------- special forms ---------- */
@@ -131,11 +132,11 @@ function parseVerb(w){
  return null}
 
 /* ---------- main ---------- */
-function meanNoun(root,parts){let b=first(root.ar);const tags=parts.map(p=>p.tag);
+function meanNoun(root,parts){let b=root.ar==='اسم علم'?root.tr:first(root.ar);const tags=parts.map(p=>p.tag);
  if(tags.includes('pl'))b+=' (جمع)';
  const pos={p1:' بتاعي',p2:' بتاعك',[P]:' بتاعه',p4:' بتاعنا',p5:' بتاعكم'};for(const t in pos)if(tags.includes(t))b+=pos[t];
  if(tags.includes('li'))b='من '+b;
- if(tags.includes('loc'))b='في '+b;if(tags.includes('abl'))b='من '+b;if(tags.includes('dat'))b='إلى '+b;if(tags.includes('with'))b='مع '+b;if(tags.includes('acc'))b=b+' (المعرَّف)';
+ if(tags.includes('loc'))b='في '+b;if(tags.includes('abl'))b='من '+b;if(tags.includes('dat'))b='إلى '+b;if(tags.includes('with'))b='مع '+b;if(tags.includes('acc'))b=b+' (المعرَّف)';if(tags.includes('gen'))b='بتاع '+b;
  const c={c1:'أنا ',c2:'أنت ',c4:'إحنا ',c5:'أنتم '};for(const t in c)if(tags.includes(t))b=c[t]+b;
  return b}
 function analyze(raw){

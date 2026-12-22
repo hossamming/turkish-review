@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
 <title>مراجعة التركي</title>
-<meta name="description" content="تطبيق مراجعة تفاعلي للغة التركية لـ13 درس، بالعامية المصرية ومن اليمين للشمال. فيه مسار دروس وتمارين اختيار المعنى، وترتيب الجمل، وتصريف الأفعال، وأسئلة قواعد، واستماع بالصوت التركي، وتحليل كل كلمة لجذرها ولواحقها، ومحادثات تمثيل أدوار بالصوت، ومراجعة متباعدة للأخطاء. شبه تطبيقات تعلم اللغات بالبطاقات والتمارين القصيرة.">
+<meta name="description" content="تطبيق مراجعة تفاعلي للغة التركية لـ14 درس، بالعامية المصرية ومن اليمين للشمال. فيه مسار دروس وتمارين اختيار المعنى، وترتيب الجمل، وتصريف الأفعال، وأسئلة قواعد، واستماع بالصوت التركي، وتحليل كل كلمة لجذرها ولواحقها، ومحادثات تمثيل أدوار بالصوت، ومراجعة متباعدة للأخطاء. شبه تطبيقات تعلم اللغات بالبطاقات والتمارين القصيرة.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;800&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -320,7 +320,7 @@ function lessonQs(l){
  const W=D.words.filter(w=>w.l===l), Sn=D.sentences.filter(s=>s.l===l), G=D.gram.filter(g=>g.l===l), V=D.conj.filter(c=>c.l===l);
  const low=a=>a.slice().sort((x,y)=>score(x)-score(y));
  const vs=[...new Set(V.map(c=>c.v))];
- const uW=W.filter(x=>!S.srs[x.k]),uS=Sn.filter(x=>!S.srs[x.k]),uG=G.filter(x=>!S.srs[x.k]);
+ const uW=W.filter(x=>!S.srs[x.k]),uS=Sn.filter(x=>!S.srs[x.k]).sort((a,b)=>(b.hw?1:0)-(a.hw?1:0)),uG=G.filter(x=>!S.srs[x.k]);
  const uV=vs.filter(v=>!PRON.some(p=>S.srs['v:'+v.inf+':'+p]));
  const U=uW.length+uS.length+uG.length+uV.length;
  let qs=[];
@@ -609,7 +609,7 @@ function vDict(){const nw=D.words.filter(x=>!dictL||x.l===dictL).length,ns=D.sen
  <input class="search" id="q" placeholder="دوّر بالتركي أو بالعربي" value="${esc(dictQ)}" autocomplete="off">${lchips()}<div class="list" id="dl"></div>`}
 function dictRows(){const src=dictMode==='w'?D.words:D.sentences;const q=dictQ.trim().toLocaleLowerCase('tr');
  const r=src.filter(x=>(!dictL||x.l===dictL)&&(!q||x.tr.toLocaleLowerCase('tr').includes(q)||x.ar.includes(q)||x.pr.includes(q)));
- return r.length?r.slice(0,250).map(x=>`<div class="item"><div><div class="tr">${tw(x.tr)}</div><div class="pr">${esc(x.pr)}</div><div class="ar">${esc(x.ar)} <small class="pr">· درس ${x.l}</small></div></div><button class="spk" data-say="${esc(x.tr)}" aria-label="استمع">${SPK}</button></div>`).join('')+(r.length>250?`<div class="empty">وفيه ${r.length-250} كمان، ضيّق البحث</div>`:''):'<div class="empty">مفيش نتايج</div>'}
+ return r.length?r.slice(0,250).map(x=>`<div class="item"><div><div class="tr">${tw(x.tr)}</div><div class="pr">${esc(x.pr)}</div><div class="ar">${esc(x.ar)} <small class="pr">· درس ${x.l}${x.hw?' · <b style="color:var(--tq)">واجب</b>':''}</small></div></div><button class="spk" data-say="${esc(x.tr)}" aria-label="استمع">${SPK}</button></div>`).join('')+(r.length>250?`<div class="empty">وفيه ${r.length-250} كمان، ضيّق البحث</div>`:''):'<div class="empty">مفيش نتايج</div>'}
 function vchips(){const ls=[...new Set(D.verbs.map(v=>v.l))].sort((a,b)=>a-b);return `<div class="chips">${[0,...ls].map(n=>`<button data-vl="${n}" class="${verbL===n?'on':''}">${n?'درس '+n:'الكل'} (${D.verbs.filter(v=>!n||v.l===n).length})</button>`).join('')}</div>`}
 function vVerbs(){const V=D.verbs.filter(v=>!verbL||v.l===verbL);
  return `<h2 class="sec">الأفعال (${V.length})</h2><p class="pr" style="margin:0">دوس على الفعل عشان تشوف تصريفه مع كل الضماير، ودوس السماعة تسمعه. الأفعال بتبدأ من الدرس 5 (الدروس 1 لـ 4 مفيهاش تصريف).</p>${vchips()}
