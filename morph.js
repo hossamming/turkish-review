@@ -161,5 +161,5 @@ function analyze(raw){
  if(exact){res.root={tr:exact.tr,ar:exact.ar};res.mean=exact.ar;res.pr=exact.pr||translit(clean);if(exact.note)res.why=[exact.note];return res}
  if(NAMES.has(w)||/^[A-ZÇĞİÖŞÜ]/.test(clean)){res.root={tr:clean,ar:'اسم علم (شخص أو مكان)'};res.mean='اسم';res.pr=translit(clean);return res}
  res.pr=translit(clean);res.unknown=true;return res}
-G.Morph={init,analyze,translit,low,LEX,VERB};
+G.Morph={init,analyze,translit,low,LEX,VERB,NAMES};
 })(typeof window!=='undefined'?window:globalThis);
